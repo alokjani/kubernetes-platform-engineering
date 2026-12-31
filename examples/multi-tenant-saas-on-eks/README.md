@@ -6,7 +6,7 @@ A reference recipe for a multi-tenant SaaS platform on Amazon EKS using KRO, ACK
 
 - KRO exposes a platform-owned Tenant API and composes Kubernetes resources.
 - ACK reconciles an AWS S3 bucket from a Kubernetes custom resource.
-- Argo CD deploys platform and tenant configuration from Git.
+- Argo CD deploys platform, tenant and workload configuration from Git.
 - Kubernetes namespaces, quotas and network policies provide baseline tenant controls.
 - A sample HTTP application runs in a tenant namespace.
 
@@ -15,9 +15,9 @@ This is a learning/reference implementation, not a production SaaS control plane
 ## Layout
 
 - platform/kro: Tenant ResourceGraphDefinition.
-- platform/ack: example ACK S3 Bucket resource.
-- gitops: Argo CD Applications for platform and tenant stages.
-- tenants: tenant declaration and sample workload.
+- gitops: Argo CD Applications for ordered deployment stages.
+- tenants/acme/bootstrap: tenant declaration.
+- tenants/acme/resources: ACK S3 Bucket and sample workload.
 - scripts: local validation helper.
 
 ## Prerequisites
@@ -33,7 +33,7 @@ KRO uses kro.run/v1alpha1. ACK CRD schemas vary by controller/capability version
 
 ## Deploy
 
-Update repoURL and targetRevision in both files under gitops.
+The Argo CD Applications point to this repository's main branch. For a fork, update repoURL and targetRevision in the files under gitops.
 
 1. Check required CRDs:
 
@@ -46,20 +46,26 @@ Update repoURL and targetRevision in both files under gitops.
        argocd app sync saas-platform
        kubectl wait --for=condition=Established crd/tenants.platform.example.com --timeout=120s
 
-3. Deploy the tenant only after the Tenant CRD is established:
+3. Create the tenant namespace and baseline controls:
 
        kubectl apply -f gitops/tenants-application.yaml
        argocd app sync saas-tenants
+       kubectl wait --for=jsonpath='{.status.phase}'=Active namespace/tenant-acme --timeout=120s
 
-4. Inspect resources:
+4. Deploy tenant AWS resources and workload after the namespace exists:
+
+       kubectl apply -f gitops/tenant-resources-application.yaml
+       argocd app sync saas-tenant-resources
+
+5. Inspect resources:
 
        kubectl get tenants -A
-       kubectl get namespaces
-       kubectl get resourcequota -A
-       kubectl get networkpolicy -A
-       kubectl get buckets.s3.services.k8s.aws -A
+       kubectl get resourcequota -n tenant-acme
+       kubectl get networkpolicy -n tenant-acme
+       kubectl get buckets.s3.services.k8s.aws -n tenant-acme
+       kubectl get deploy,svc -n tenant-acme
 
-5. Access the sample app:
+6. Access the sample app:
 
        kubectl -n tenant-acme port-forward svc/storefront 8080:80
 
@@ -67,9 +73,9 @@ Open http://localhost:8080.
 
 ## Tenant lifecycle
 
-Edit tenants/acme/tenant.yaml to declare a tenant. KRO creates its namespace, quota and default-deny NetworkPolicy. ACK manages the bucket from its manifest. Argo CD deploys the sample workload.
+Edit tenants/acme/bootstrap/tenant.yaml to declare a tenant. KRO creates its namespace, quota and default-deny NetworkPolicy. The resources stage then applies the ACK bucket and sample workload.
 
-Deletion is intentionally conservative. Review bucket contents, retention and recovery requirements before deleting an ACK Bucket. Do not enable automatic bucket deletion for production data without an explicit data lifecycle policy.
+Deletion is intentionally conservative. Review bucket contents, retention and recovery requirements before deleting an ACK Bucket. Prune is disabled on the Argo CD Applications to avoid accidental deletion of persistent resources. Define an explicit data lifecycle policy before enabling pruning.
 
 ## Security notes
 
