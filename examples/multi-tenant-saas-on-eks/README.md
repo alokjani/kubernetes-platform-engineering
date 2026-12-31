@@ -20,10 +20,6 @@ This is a learning/reference implementation, not a production SaaS control plane
 - tenants/acme/resources: ACK S3 Bucket and sample workload.
 - scripts: local validation helper.
 
-## Architecture diagram
-
-See [architecture.txt](architecture.txt) for the ASCII overview of tenant requests, tier-based KRO composition, reusable resource packages, Argo CD delivery, ACK reconciliation and the AWS account boundary.
-
 ## Prerequisites
 
 - AWS account and EKS cluster.
