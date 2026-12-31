@@ -1,0 +1,55 @@
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: tenant
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: Tenant
+    group: platform.example.com
+    spec:
+      tenantId: string | required=true
+      namespace: string | required=true
+      cpuRequest: string | default="2"
+      memoryRequest: string | default="4Gi"
+      cpuLimit: string | default="4"
+      memoryLimit: string | default="8Gi"
+      podLimit: integer | default=20
+  resources:
+    - id: namespace
+      template:
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: \${schema.spec.namespace}
+          labels:
+            platform.example.com/tenant: \${schema.spec.tenantId}
+            pod-security.kubernetes.io/enforce: restricted
+            pod-security.kubernetes.io/audit: restricted
+            pod-security.kubernetes.io/warn: restricted
+    - id: quota
+      template:
+        apiVersion: v1
+        kind: ResourceQuota
+        metadata:
+          name: tenant-quota
+          namespace: \${schema.spec.namespace}
+        spec:
+          hard:
+            requests.cpu: \${schema.spec.cpuRequest}
+            requests.memory: \${schema.spec.memoryRequest}
+            limits.cpu: \${schema.spec.cpuLimit}
+            limits.memory: \${schema.spec.memoryLimit}
+            pods: \${string(schema.spec.podLimit)}
+    - id: defaultDeny
+      template:
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata:
+          name: default-deny
+          namespace: \${schema.spec.namespace}
+        spec:
+          podSelector: {}
+          policyTypes:
+            - Ingress
+            - Egress
