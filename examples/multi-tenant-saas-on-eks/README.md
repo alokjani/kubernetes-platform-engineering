@@ -89,7 +89,7 @@ Deletion is intentionally conservative. Review bucket contents, retention and re
 
 ## Validate
 
-Run ./scripts/validate.sh. It checks local tools, YAML syntax when yamllint is installed, cluster connectivity and required CRDs. It does not replace server-side validation against installed CRDs.
+Run bash scripts/validate.sh. It checks local tools, YAML syntax when yamllint is installed, cluster connectivity and required CRDs. It does not replace server-side validation against installed CRDs.
 
 ## Versioning
 
