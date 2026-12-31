@@ -1,0 +1,15 @@
+# Validate against the installed ACK S3 CRD version.
+# Replace with a globally unique bucket name before syncing this stage.
+apiVersion: s3.services.k8s.aws/v1alpha1
+kind: Bucket
+metadata:
+  name: acme-tenant-data
+  namespace: tenant-acme
+spec:
+  name: REPLACE_WITH_GLOBALLY_UNIQUE_BUCKET_NAME
+  tagging:
+    tagSet:
+      - key: tenant
+        value: acme
+      - key: managed-by
+        value: ack
