@@ -20,16 +20,6 @@ This is a learning/reference implementation, not a production SaaS control plane
 - tenants/acme/resources: ACK S3 Bucket and sample workload.
 - scripts: local validation helper.
 
-## Architecture references
-
-### Tier-based tenant composition with KRO
-
-![KRO tenant tier composition](docs/images/kro-tenant-tier-composition.webp)
-
-### EKS managed capabilities and account boundaries
-
-![EKS managed capabilities and account boundaries](docs/images/eks-managed-capabilities-accounts.webp)
-
 ## Prerequisites
 
 - AWS account and EKS cluster.
